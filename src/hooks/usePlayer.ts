@@ -78,8 +78,9 @@ export function usePlayer() {
         .select()
         .single();
       if (error) {
-        setSaveError(error.message);
-        return false;
+        console.error('Character creation failed:', error);
+  setSaveError(error.message);
+  return false;
       }
       setPlayer(rowToState(data));
       setStatus('ready');
