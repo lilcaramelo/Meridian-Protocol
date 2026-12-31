@@ -467,7 +467,7 @@ export default function App() {
   }
 
   if (status === 'new' || !player) {
-    return <CharacterCreation onCreate={handleCreate} />;
+    return <CharacterCreation onCreate={handleCreate} saveError={saveError} />;
   }
 
   const hpPct = (player.health / player.maxHealth) * 100;

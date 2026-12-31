@@ -12,9 +12,10 @@ const ATTR_INFO: { key: AttributeKey; label: string; icon: typeof Crosshair; blu
 
 interface Props {
   onCreate: (name: string, backgroundId: string, attrs: Record<AttributeKey, number>) => Promise<boolean>;
+  saveError?: string | null;
 }
 
-export default function CharacterCreation({ onCreate }: Props) {
+export default function CharacterCreation({ onCreate, saveError }: Props) {
   const [name, setName] = useState('');
   const [backgroundId, setBackgroundId] = useState(BACKGROUNDS[0].id);
   const [points, setPoints] = useState(6);
@@ -146,6 +147,11 @@ export default function CharacterCreation({ onCreate }: Props) {
           >
             {busy ? 'Deploying...' : 'Deploy to Meridian'}
           </button>
+          {saveError && (
+  <p className="mt-2 text-center text-sm text-red-500">
+    {saveError}
+  </p>
+)}
         </div>
       </div>
     </div>
