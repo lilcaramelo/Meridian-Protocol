@@ -187,19 +187,27 @@ export default function OpportunityList({
         </p>
       ) : (
         ops.map((op) => {
-          if (op.kind === 'scavenge') return <ScavengeCard key={op.id} op={op} onTake={onScavenge} busy={busy} />;
-          if (op.kind === 'hostile') return <HostileCard key={op.id} op={op} onTake={onHostile} busy={busy} />;
-          return (
-            <MerchantCard
-              key={op.id}
-              op={op}
-              player={player}
-              onBuy={onMerchantBuy}
-              onSellTo={onMerchantSell}
-              busy={busy}
-            />
-          );
-        })
+  if (op.kind === 'scavenge')
+    return <ScavengeCard key={op.id} op={op} onTake={onScavenge} busy={busy} />;
+
+  if (op.kind === 'hostile')
+    return <HostileCard key={op.id} op={op} onTake={onHostile} busy={busy} />;
+
+  if (op.kind === 'merchant') {
+    return (
+      <MerchantCard
+        key={op.id}
+        op={op}
+        player={player}
+        onBuy={onMerchantBuy}
+        onSellTo={onMerchantSell}
+        busy={busy}
+      />
+    );
+  }
+
+  return null;
+})
       )}
     </div>
   );
