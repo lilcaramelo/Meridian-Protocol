@@ -3,6 +3,7 @@ import { supabase } from '@/lib/supabase';
 import { rowToState, stateToPatch } from '@/game/persistence';
 import { newPlayerState } from '@/game/engine';
 import type { PlayerState } from '@/game/types';
+import { ITEMS } from '@/game/items';
 
 const KEY_STORAGE = 'meridian-player-key';
 
@@ -93,7 +94,24 @@ export function usePlayer() {
     async (updater: (prev: PlayerState) => PlayerState) => {
       setPlayer((prev) => {
         if (!prev) return prev;
-        const next = updater(prev);
+        const next = { ...updater(prev) };
+        if (next.activeMission) {
+  const mission = next.activeMission;
+
+  const progress = next.inventory.reduce((total, item) => {
+    const eligible =
+      mission.id === 'scrap_run'
+        ? ITEMS[item.id]?.raw
+        : mission.id === 'parts_detail' && item.id === 'circuitry';
+
+    return total + (eligible ? item.qty : 0);
+  }, 0);
+
+  next.activeMission = {
+    ...mission,
+    progress: Math.min(progress, mission.goal),
+  };
+}
         (async () => {
           const { error } = await supabase
             .from('players')

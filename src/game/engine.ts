@@ -62,13 +62,15 @@ export function rollLoot(table: LootDef[]): { itemId: string; qty: number } | nu
 }
 
 export function addItem(inventory: InventoryItem[], itemId: string, qty: number): InventoryItem[] {
-  const next = [...inventory];
+  const next = inventory.map((item) => ({ ...item }));
   const existing = next.find((i) => i.id === itemId);
+
   if (existing) {
     existing.qty += qty;
   } else {
     next.push({ id: itemId, qty });
   }
+
   return next;
 }
 

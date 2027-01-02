@@ -32,6 +32,7 @@ export function generateMerchant(
   charismaMod: number,
   stockPool: string[],
   id: string,
+  buys: string[],
 ): MerchantOpportunity {
   const name = MERCHANT_NAMES[Math.floor(Math.random() * MERCHANT_NAMES.length)];
   const opener = MERCHANT_OPENERS[Math.floor(Math.random() * MERCHANT_OPENERS.length)];
@@ -53,6 +54,7 @@ export function generateMerchant(
     name,
     text: opener,
     stock,
+    buys,
     buyBudget: budgetCap,
     budgetCap,
   };

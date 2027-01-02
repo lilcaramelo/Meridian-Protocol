@@ -10,6 +10,7 @@ import {
   Crosshair,
   Skull,
 } from 'lucide-react';
+import { canDismantle, dismantleOutputs } from '@/game/dismantling';
 import CharacterCreation from '@/screens/CharacterCreation';
 import ExplorationScreen from '@/screens/ExplorationScreen';
 import InventoryScreen from '@/screens/InventoryScreen';
@@ -25,6 +26,8 @@ import {
   enemyAttack,
   levelUpStats,
   merchantOfferFor,
+  MISSIONS,
+  missionReward,
   playerAttack,
   removeItem,
   rollLoot,
@@ -408,6 +411,18 @@ export default function App() {
     pushLog([{ text: 'Doc Marlow patches you up. Free of charge — the company covers it.', kind: 'system' }]);
   }, [player, updatePlayer, pushLog]);
 
+const handleRest = useCallback(() => {
+  if (!player || combat || busy) return;
+  if (player.caps < 15 || player.health >= player.maxHealth) return;
+
+  updatePlayer((prev) => ({
+    ...prev,
+    caps: prev.caps - 15,
+    health: prev.maxHealth,
+  }));
+  pushLog([{ text: 'You rest and recover your health for 15 caps.', kind: 'system' }]);
+}, [player, combat, busy, updatePlayer, pushLog]);
+
   const hubBuy = useCallback(
     (itemId: string, price: number) => {
       if (!player || player.caps < price) return;
@@ -433,6 +448,172 @@ export default function App() {
     },
     [player, updatePlayer, pushLog],
   );
+
+const hubDismantle = useCallback(
+  (itemId: string) => {
+    if (!player || busy || combat) return;
+    if (!LOCATIONS[player.location]?.isHub) return;
+    if (!canDismantle(itemId)) return;
+
+
+
+    const owned = player.inventory.find((i) => i.id === itemId);
+    if (!owned || owned.qty < 1) return;
+
+    const outputs = dismantleOutputs(itemId);
+    if (outputs.length === 0) return;
+
+    updatePlayer((prev) => {
+      const item = prev.inventory.find((i) => i.id === itemId);
+      if (!item || item.qty < 1) return prev;
+      if (!LOCATIONS[prev.location]?.isHub) return prev;
+
+      let inventory = removeItem(prev.inventory, itemId, 1);
+
+      for (const output of outputs) {
+        inventory = addItem(inventory, output.itemId, output.qty);
+      }
+
+      return { ...prev, inventory };
+    });
+
+    pushLog([{
+      text: `Dismantled ${ITEMS[itemId].name} into ${outputs.map((o) => `${o.qty}x ${ITEMS[o.itemId].name}`).join(', ')}.`,
+      kind: 'loot',
+    }]);
+  },
+  [player, busy, combat, updatePlayer, pushLog],
+);
+
+ const hubAcceptMission = useCallback(
+  (missionId: string) => {
+    if (!player || busy || combat) return;
+
+    const mission = MISSIONS.find((m) => m.id === missionId);
+    if (!mission) return;
+
+    updatePlayer((prev) => {
+      if (!LOCATIONS[prev.location]?.isHub) return prev;
+      if (prev.activeMission) return prev;
+
+      const progress = prev.inventory.reduce((total, item) => {
+        const eligible =
+          mission.id === 'scrap_run'
+            ? ITEMS[item.id]?.raw
+            : mission.id === 'parts_detail' && item.id === 'circuitry';
+
+        return total + (eligible ? item.qty : 0);
+      }, 0);
+
+      return {
+        ...prev,
+        activeMission: {
+          id: mission.id,
+          progress: Math.min(progress, mission.goal),
+          goal: mission.goal,
+        },
+      };
+    });
+  },
+  [player, busy, combat, updatePlayer],
+);
+
+const hubTurnInMission = useCallback(() => {
+  if (!player || busy || combat) return;
+
+  updatePlayer((prev) => {
+    if (!LOCATIONS[prev.location]?.isHub) return prev;
+
+    const mission = prev.activeMission;
+    if (!mission) return prev;
+
+    const def = MISSIONS.find((m) => m.id === mission.id);
+    const reward = missionReward(mission);
+    if (!def || !reward) return prev;
+
+    const eligible = prev.inventory.filter((item) =>
+      mission.id === 'scrap_run'
+        ? ITEMS[item.id]?.raw
+        : mission.id === 'parts_detail' && item.id === 'circuitry'
+    );
+
+    const available = eligible.reduce(
+      (total, item) => total + item.qty, 0
+    );
+
+    if (available < def.goal) return prev;
+
+    let remaining = def.goal;
+    let inventory = prev.inventory;
+
+    for (const item of eligible) {
+      if (remaining <= 0) break;
+
+      const amount = Math.min(item.qty, remaining);
+      inventory = removeItem(inventory, item.id, amount);
+      remaining -= amount;
+    }
+
+    const leveled = applyXp(prev, reward.rewardXp);
+
+    const next: PlayerState = {
+      ...prev,
+      inventory,
+      caps: prev.caps + reward.rewardCaps,
+      xp: leveled.xp,
+      level: leveled.level,
+      activeMission: null,
+    };
+
+    if (leveled.levelsGained > 0) {
+      const hp = levelUpStats(next);
+      next.maxHealth = hp.maxHealth;
+      next.health = hp.health;
+    }
+
+    return next;
+  });
+}, [player, busy, combat, updatePlayer]);
+
+const hubDeposit = useCallback(
+  (itemId: string) => {
+    if (!player || busy || combat) return;
+
+    updatePlayer((prev) => {
+      if (!LOCATIONS[prev.location]?.isHub) return prev;
+
+      const item = prev.inventory.find((i) => i.id === itemId);
+      if (!item || item.qty < 1) return prev;
+
+      return {
+        ...prev,
+        inventory: removeItem(prev.inventory, itemId, 1),
+        storage: addItem(prev.storage, itemId, 1),
+      };
+    });
+  },
+  [player, busy, combat, updatePlayer],
+);
+
+const hubWithdraw = useCallback(
+  (itemId: string) => {
+    if (!player || busy || combat) return;
+
+    updatePlayer((prev) => {
+      if (!LOCATIONS[prev.location]?.isHub) return prev;
+
+      const item = prev.storage.find((i) => i.id === itemId);
+      if (!item || item.qty < 1) return prev;
+
+      return {
+        ...prev,
+        storage: removeItem(prev.storage, itemId, 1),
+        inventory: addItem(prev.inventory, itemId, 1),
+      };
+    });
+  },
+  [player, busy, combat, updatePlayer],
+);
 
   const handleReset = useCallback(() => {
     if (window.confirm('Abandon this operative and create a new one? This cannot be undone.')) {
@@ -539,6 +720,11 @@ export default function App() {
               onHubHeal={hubHeal}
               onHubBuy={hubBuy}
               onHubSell={hubSell}
+              onDismantle={hubDismantle}
+              onDeposit={hubDeposit}
+              onWithdraw={hubWithdraw}
+              onAcceptMission={hubAcceptMission}
+              onTurnInMission={hubTurnInMission}
               combat={combat}
               combatEvents={combatEvents}
               attack={attack}
@@ -554,6 +740,7 @@ export default function App() {
           {tab === 'sheet' && (
             <CharacterSheetScreen
               player={player}
+              onRest={handleRest}
               onReset={handleReset}
               onTravel={travel}
               busy={busy}

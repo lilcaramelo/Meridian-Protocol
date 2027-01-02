@@ -19,6 +19,11 @@ interface Props {
   onHubHeal: () => void;
   onHubBuy: (itemId: string, price: number) => void;
   onHubSell: (itemId: string, price: number) => void;
+  onDismantle: (itemId: string) => void;
+  onDeposit: (itemId: string) => void;
+  onWithdraw: (itemId: string) => void;
+  onAcceptMission: (missionId: string) => void;
+  onTurnInMission: () => void;
   combat: CombatState | null;
   combatEvents: CombatEvent[];
   attack: () => void;
@@ -46,6 +51,11 @@ export default function ExplorationScreen({
   onHubHeal,
   onHubBuy,
   onHubSell,
+  onDismantle,
+  onDeposit,
+  onWithdraw,
+  onAcceptMission,
+  onTurnInMission,
   combat,
   combatEvents,
   attack,
@@ -85,7 +95,18 @@ export default function ExplorationScreen({
       ) : (
         <>
           {isHub ? (
-            <HubScreen player={player} onHeal={onHubHeal} onBuy={onHubBuy} onSell={onHubSell} busy={busy} />
+            <HubScreen
+  player={player}
+  onHeal={onHubHeal}
+  onBuy={onHubBuy}
+  onSell={onHubSell}
+  onDismantle={onDismantle}
+  onDeposit={onDeposit}
+  onWithdraw={onWithdraw}
+  onAcceptMission={onAcceptMission}
+  onTurnInMission={onTurnInMission}
+  busy={busy}
+/>
           ) : (
             <OpportunityList
               player={player}

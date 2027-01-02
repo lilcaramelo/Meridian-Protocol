@@ -75,7 +75,7 @@ export default function CombatPanel({
         <div className="grid grid-cols-3 gap-2">
           <button
             onClick={onAttack}
-            disabled={busy || combat.coverActive}
+          disabled={busy}
             className="flex items-center justify-center gap-1.5 rounded-md bg-red-700 py-2.5 font-mono text-xs font-bold uppercase tracking-wider text-ash-50 transition active:scale-[0.97] disabled:opacity-50"
           >
             <Swords className="h-3.5 w-3.5" /> Attack
